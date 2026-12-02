@@ -9,7 +9,8 @@
 상용 서빙·물류 로봇은 설치 기사가 지도에 "한 대만 들어가는 구역"을 손으로 그린다. 여기서는 후보를 지도에서 뽑고
 사람은 그림(--png)으로 확인만 한다. 결과 파일은 config/zones.yaml 형식이다(사각형 여러 개면 areas_world).
 
-1. 좁은 칸: 지름 max_width_m 원이 들어가지 못하는 빈 칸 (통로 폭 < max_width_m. 서빙 로봇 두 대가 엇갈리려면 1.07 m + 여유)
+1. 좁은 칸: 지름 max_width_m 원이 들어가지 못하는 빈 칸 (통로 폭 < max_width_m). 서빙 로봇 두 대의 몸은 1.07 m면
+   엇갈리지만 폭 1.5 m 통로에서도 마주 오면 못 지나간다 (MAX_WIDTH_M 주석)
 2. 남북 통로와 동서 통로로 나눈다(칸마다 동서·남북 연속 빈 칸 줄 중 짧은 쪽이 폭 방향). 테이블 사이 '#'자 통로망을
    한 덩어리로 두면 감싸는 사각형이 테이블과 정차 자리까지 덮는다(11/28, 51 m²)
 3. 로봇이 다니는 곳만: 정차 자리 모든 쌍의 최단 경로(로봇 반폭만큼 벽에서 떨어진 칸, 8방향)가 min_length_m 이상
@@ -41,7 +42,10 @@ from scipy.sparse.csgraph import dijkstra
 
 Rect = Tuple[float, float, float, float]   # x_min, x_max, y_min, y_max (m)
 
-MAX_WIDTH_M = 1.3
+# 1.3 → 1.8 (12/2). 11/30 restaurant_soak(4시간, 구역 허가 끔): 4인석 의자와 6인석 사이 폭 1.5 m 통로(x 4.25 ~ 5.75)에서
+# 북쪽으로 가던 두 대와 남쪽으로 오던 한 대가 마주쳐 1.5 ~ 7시간 서 있었다. 1.3은 이 통로를 넓다고 봤다.
+# 식당 지도에서 1.7 이하는 이 통로를 놓치거나 한 구간만 잡고, 1.9부터는 부스 앞 넓은 자리까지 묶는다
+MAX_WIDTH_M = 1.8
 ROBOT_HALF_WIDTH_M = 0.2685     # 서빙 로봇 반폭 (amr_bringup nav2_profile, body:=serving)
 MIN_LENGTH_M = 1.0
 END_MARGIN_M = 0.6

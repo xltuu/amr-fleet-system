@@ -38,7 +38,13 @@ def test_narrow_passage_between_two_stations_becomes_one_zone_with_end_margins()
 
 
 def test_passage_wide_enough_for_two_robots_is_not_a_zone():
-    assert pz.permit_zones(room_with_passage(1.6), {'a': (2.0, 3.0), 'b': (10.0, 3.0)}) == []
+    assert pz.permit_zones(room_with_passage(2.0), {'a': (2.0, 3.0), 'b': (10.0, 3.0)}) == []
+
+
+def test_passage_two_robots_fit_but_cannot_pass_head_on_is_a_zone():
+    """폭 1.5 m는 서빙 로봇 두 대(1.07 m)가 들어가지만 마주 오면 못 지나갔다 (11/30 restaurant_soak)."""
+    (zone,) = pz.permit_zones(room_with_passage(1.5), {'a': (2.0, 3.0), 'b': (10.0, 3.0)})
+    assert zone.rects[0][0] <= 5.0 and zone.rects[0][1] >= 7.0
 
 
 def test_narrow_place_nobody_drives_through_is_not_a_zone():
@@ -120,6 +126,18 @@ def test_restaurant_zone_covers_the_hand_drawn_central_aisle(restaurant):
         run = 0 if c else run + 1
         gaps.append(run)
     assert covered[0] and covered[-1] and max(gaps) * 0.01 < 0.3
+
+
+def test_restaurant_zone_covers_the_aisle_between_four_and_six_seat_tables(restaurant):
+    """11/30 restaurant_soak에서 세 대가 마주쳐 선 통로: 4인석(t05·t10) 동쪽 의자 x 4.25와 6인석(L01·L03) 서쪽 끝 x 5.75
+    사이 폭 1.5 m, 의자 옆 두 구간(y 1.05 ~ 2.4, -1.875 ~ -0.69). 가운데 통로와 한 구역이라 이 일대에 한 대만 들어간다.
+    선 자리는 (4.6 ~ 5.5, -1.75 ~ -0.6)이었다"""
+    _, _, zones = restaurant
+    points = [(5.0, y) for y in (1.1, 1.7, 2.35, -0.75, -1.3, -1.85)] + [(4.6, -0.7), (5.5, -1.75), (7.95, 0.2)]
+    holders = [[i for i, z in enumerate(zones) if any(pz._inside(r, p) for r in z.rects)] for p in points]
+    assert all(len(h) == 1 for h in holders) and len({h[0] for h in holders}) == 1, holders
+    # 테이블 사이 동서 통로(4인석 줄 사이, y -0.4 ~ 0.4 서쪽)는 넓어서 구역이 아니다: 기다리는 로봇이 비켜 설 자리
+    assert not any(pz._inside(r, (4.0, 0.2)) for z in zones for r in z.rects)
 
 
 def test_no_station_inside_a_restaurant_zone(restaurant):
